@@ -4,6 +4,7 @@ import { playEraTransitionSound } from './utils/soundEffects.js';
 import BrowserShell from './browser/BrowserShell.jsx';
 import BrowserViewport from './browser/BrowserViewport.jsx';
 import Taskbar from './components/Taskbar.jsx';
+import OsWindow from './components/OsWindow.jsx';
 
 function getInitialEraIndex() {
   if (typeof window === 'undefined') return 0;
@@ -23,6 +24,7 @@ function App() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showSecretNote, setShowSecretNote] = useState(false);
+  const [activeWin, setActiveWin] = useState('browser');
 
   const currentIndex = history[historyPointer];
   const currentEra = ERAS[currentIndex];
@@ -39,6 +41,7 @@ function App() {
 
   const navigateToEra = useCallback(
     (nextIndex) => {
+      setActiveWin('browser');
       if (nextIndex === currentIndex) {
         setIsMinimized(false);
         return;
@@ -52,6 +55,24 @@ function App() {
       triggerTransition(ERAS[nextIndex].id);
     },
     [currentIndex, historyPointer, triggerTransition]
+  );
+
+  const handleNavigateInput = useCallback(
+    (raw) => {
+      const lower = raw.toLowerCase();
+      const idx = ERAS.findIndex(
+        (e) =>
+          lower.includes(e.id) ||
+          lower.includes(e.year.toLowerCase()) ||
+          lower === e.url.toLowerCase()
+      );
+      if (idx >= 0) {
+        navigateToEra(idx);
+        return true;
+      }
+      return false;
+    },
+    [navigateToEra]
   );
 
   const goPrev = useCallback(() => {
@@ -120,12 +141,10 @@ function App() {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (showAbout || showSecretNote) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          setShowAbout(false);
-          setShowSecretNote(false);
-        }
+      if (event.key === 'Escape' && (showAbout || showSecretNote)) {
+        event.preventDefault();
+        setShowAbout(false);
+        setShowSecretNote(false);
         return;
       }
 
@@ -149,6 +168,7 @@ function App() {
       } else if (event.shiftKey && event.key.toLowerCase() === 'b') {
         event.preventDefault();
         setShowSecretNote((prev) => !prev);
+        setActiveWin('secret');
       }
     };
 
@@ -162,7 +182,10 @@ function App() {
         <button
           type="button"
           className="os-icon"
-          onClick={() => setIsMinimized(false)}
+          onClick={() => {
+            setIsMinimized(false);
+            setActiveWin('browser');
+          }}
         >
           <span className="os-icon-glyph" aria-hidden="true">
             🌐
@@ -173,7 +196,10 @@ function App() {
         <button
           type="button"
           className="os-icon"
-          onClick={() => setShowAbout(true)}
+          onClick={() => {
+            setShowAbout(true);
+            setActiveWin('readme');
+          }}
         >
           <span className="os-icon-glyph" aria-hidden="true">
             📄
@@ -203,12 +229,18 @@ function App() {
         onBack={handleBrowserBack}
         onForward={handleBrowserForward}
         onRefresh={handleRefresh}
+        onNavigateInput={handleNavigateInput}
         isLoading={isTransitioning}
         isExpanded={isExpanded}
         onToggleExpand={() => setIsExpanded((prev) => !prev)}
         isMinimized={isMinimized}
         onClose={() => setIsMinimized(true)}
-        onOpenAbout={() => setShowAbout(true)}
+        onOpenAbout={() => {
+          setShowAbout(true);
+          setActiveWin('readme');
+        }}
+        zIndex={activeWin === 'browser' ? 20 : 10}
+        onFocus={() => setActiveWin('browser')}
       >
         <BrowserViewport
           era={currentEra}
@@ -219,6 +251,46 @@ function App() {
         />
       </BrowserShell>
 
+      {showAbout && (
+        <OsWindow
+          title="ReadMe.txt"
+          icon="📄"
+          initialPos={{ x: 140, y: 76 }}
+          zIndex={activeWin === 'readme' ? 25 : 15}
+          onFocus={() => setActiveWin('readme')}
+          onClose={() => setShowAbout(false)}
+        >
+          <strong>BACKSPACE — Internet Time Machine</strong>
+          <p>
+            Pick any year in the taskbar (or type a year directly in the
+            browser address bar) to transform both the desktop OS and the
+            website inside.
+          </p>
+          <ul>
+            <li>Drag any window by its title bar.</li>
+            <li>Keys: ← / → step eras · R random · M sound · Shift+B notes.</li>
+            <li>Click Specs in the browser bar for era telemetry.</li>
+          </ul>
+        </OsWindow>
+      )}
+
+      {showSecretNote && (
+        <OsWindow
+          title="Curator's Margin Note"
+          icon="🗝️"
+          initialPos={{ x: 200, y: 120 }}
+          zIndex={activeWin === 'secret' ? 26 : 16}
+          onFocus={() => setActiveWin('secret')}
+          onClose={() => setShowSecretNote(false)}
+        >
+          <ul>
+            <li>1995: Click the &quot;Last updated&quot; date or the tiny π in the footer.</li>
+            <li>2005: Click Tom in the Top 8 friends grid.</li>
+            <li>Future: Tap the Temporal Echo node.</li>
+          </ul>
+        </OsWindow>
+      )}
+
       <Taskbar
         eras={ERAS}
         currentIndex={currentIndex}
@@ -226,53 +298,15 @@ function App() {
         onSelectEra={navigateToEra}
         onRandomEra={goRandom}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        onOpenBrowser={() => setIsMinimized(false)}
-        onOpenAbout={() => setShowAbout(true)}
+        onOpenBrowser={() => {
+          setIsMinimized(false);
+          setActiveWin('browser');
+        }}
+        onOpenAbout={() => {
+          setShowAbout(true);
+          setActiveWin('readme');
+        }}
       />
-
-      {showAbout && (
-        <div className="os-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="os-modal-card">
-            <h2>BACKSPACE OS</h2>
-            <p>
-              An interactive internet time machine. Switch years in the taskbar
-              to transform both the desktop OS and the web inside the browser.
-            </p>
-            <ul>
-              <li>Drag the browser title bar to move the window.</li>
-              <li>Use ← / → to step eras, R for random, M for sound.</li>
-              <li>Press Shift + B for hidden curator notes.</li>
-            </ul>
-            <button
-              type="button"
-              className="os-modal-btn"
-              onClick={() => setShowAbout(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showSecretNote && (
-        <div className="os-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="os-modal-card">
-            <h2>Curator&apos;s Margin Note</h2>
-            <ul>
-              <li>1995: Click the &quot;Last updated&quot; date or the tiny π in the footer.</li>
-              <li>2005: Click Tom in the Top 8 friends grid.</li>
-              <li>Future: Tap the Temporal Echo node.</li>
-            </ul>
-            <button
-              type="button"
-              className="os-modal-btn"
-              onClick={() => setShowSecretNote(false)}
-            >
-              Close Note
-            </button>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

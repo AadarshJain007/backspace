@@ -9,19 +9,32 @@ function BrowserShell({
   onBack,
   onForward,
   onRefresh,
+  onNavigateInput,
   isLoading,
   isExpanded,
   onToggleExpand,
   isMinimized,
   onClose,
   onOpenAbout,
+  zIndex,
+  onFocus,
   children,
 }) {
   const config = era.browserConfig || {};
   const activeUrl = displayUrl || era.url;
   const winRef = useRef(null);
   const [pos, setPos] = useState(null);
+  const [urlDraft, setUrlDraft] = useState(activeUrl);
+  const [showSpecs, setShowSpecs] = useState(false);
   const dragState = useRef({ active: false, offsetX: 0, offsetY: 0 });
+
+  useEffect(() => {
+    setUrlDraft(activeUrl);
+  }, [activeUrl]);
+
+  useEffect(() => {
+    setShowSpecs(false);
+  }, [era.id]);
 
   useEffect(() => {
     const handleMove = (e) => {
@@ -43,6 +56,7 @@ function BrowserShell({
   }, []);
 
   const startDrag = (e) => {
+    onFocus();
     if (isExpanded || e.target.closest('button') || !winRef.current) return;
     const rect = winRef.current.getBoundingClientRect();
     dragState.current = {
@@ -52,17 +66,32 @@ function BrowserShell({
     };
   };
 
+  const handleAddressSubmit = (e) => {
+    e.preventDefault();
+    if (onNavigateInput && urlDraft.trim()) {
+      const matched = onNavigateInput(urlDraft.trim());
+      if (!matched) {
+        onRefresh();
+      }
+    } else {
+      onRefresh();
+    }
+  };
+
   if (isMinimized) {
     return null;
   }
 
   const inlinePos =
-    pos && !isExpanded ? { left: `${pos.x}px`, top: `${pos.y}px` } : undefined;
+    pos && !isExpanded
+      ? { left: `${pos.x}px`, top: `${pos.y}px`, zIndex }
+      : { zIndex };
 
   return (
     <section
       ref={winRef}
       style={inlinePos}
+      onMouseDown={onFocus}
       className={`os-window ${isExpanded ? 'is-maximized' : ''}`}
       aria-label={`Browser window: ${config.windowTitle || era.browser}`}
     >
@@ -132,12 +161,15 @@ function BrowserShell({
         <button type="button" className="os-menu-item" onClick={onRefresh}>
           Reload
         </button>
+        <button type="button" className="os-menu-item" onClick={() => setShowSpecs((s) => !s)}>
+          Era Info
+        </button>
         <button type="button" className="os-menu-item" onClick={onOpenAbout}>
           Help
         </button>
       </div>
 
-      <div className="os-addressbar">
+      <form className="os-addressbar" onSubmit={handleAddressSubmit}>
         <div className="os-nav-group">
           <button
             type="button"
@@ -169,13 +201,44 @@ function BrowserShell({
 
         <div className="os-address-box">
           <span className="os-protocol-tag">{era.protocol}</span>
-          <span className="os-url-text">{activeUrl}</span>
+          <input
+            type="text"
+            className="os-url-input"
+            value={urlDraft}
+            onChange={(e) => setUrlDraft(e.target.value)}
+            aria-label="Address bar — type a year (1995-2026 or future) and press Enter"
+            title="Type a year (e.g. 2005, 2020) and press Enter"
+          />
         </div>
 
-        <button type="button" className="os-go-btn" onClick={onRefresh}>
+        <button type="submit" className="os-go-btn">
           Go
         </button>
-      </div>
+        <button
+          type="button"
+          className={`os-go-btn ${showSpecs ? 'is-active' : ''}`}
+          onClick={() => setShowSpecs((s) => !s)}
+          title="Show era technical specs"
+        >
+          Specs
+        </button>
+      </form>
+
+      {showSpecs && (
+        <div className="os-specs-drawer">
+          <div className="os-specs-grid">
+            <span><strong>Era:</strong> {era.year} — {era.title}</span>
+            <span><strong>Browser:</strong> {era.browser}</span>
+            <span><strong>Protocol:</strong> {era.protocol}</span>
+            <span><strong>Viewport:</strong> {era.resolution}</span>
+          </div>
+          <ul className="os-specs-traits">
+            {era.traits.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="os-viewport">
         {isLoading && (

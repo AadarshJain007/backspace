@@ -1,0 +1,37 @@
+.os-subwindow {
+  position: absolute;
+  width: min(440px, calc(100vw - 24px));
+  background: var(--win-bg);
+  color: var(--win-fg);
+  border-radius: var(--win-radius);
+  border: 2px solid;
+  border-color: var(--win-border) var(--win-border-dark) var(--win-border-dark) var(--win-border);
+  box-shadow: var(--win-shadow);
+  backdrop-filter: var(--win-blur);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.os-subwindow-body {
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.os-subwindow-body ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .os-subwindow {
+    left: 12px !important;
+    top: 86px !important;
+  }
+}

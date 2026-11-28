@@ -175,10 +175,48 @@
   color: var(--accent);
 }
 
-.os-url-text {
+.os-url-text,
+.os-url-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.os-go-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.os-specs-drawer {
+  padding: 8px 12px;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bevel-dark);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.os-specs-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.os-specs-traits {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0.9;
 }
 
 .os-viewport {

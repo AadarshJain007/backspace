@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import './Taskbar.css';
 
+const OS_NAMES = {
+  '1995': 'Windows 95',
+  '2000': 'Windows 2000',
+  '2005': 'Windows XP Luna',
+  '2010': 'Windows 7 Aero',
+  '2015': 'Windows 10',
+  '2020': 'macOS Big Sur',
+  '2026': 'Ambient OS 2026',
+  future: 'Neural Mesh 2035',
+};
+
 function Taskbar({
   eras,
   currentIndex,
@@ -13,6 +24,8 @@ function Taskbar({
 }) {
   const [startOpen, setStartOpen] = useState(false);
   const [clock, setClock] = useState('');
+  const activeEra = eras[currentIndex];
+  const osLabel = OS_NAMES[activeEra.id] || 'BACKSPACE OS';
 
   useEffect(() => {
     const update = () => {
@@ -32,7 +45,7 @@ function Taskbar({
     <>
       {startOpen && (
         <div className="os-start-menu" role="menu">
-          <div className="os-start-banner">BACKSPACE OS</div>
+          <div className="os-start-banner">{osLabel}</div>
           <div className="os-start-years">
             {eras.map((era, idx) => (
               <button
@@ -67,7 +80,7 @@ function Taskbar({
               setStartOpen(false);
             }}
           >
-            🌐 Open Browser Window
+            🌐 Focus Browser Window
           </button>
           <button
             type="button"
@@ -87,7 +100,7 @@ function Taskbar({
               setStartOpen(false);
             }}
           >
-            📄 About Backspace
+            📄 ReadMe.txt
           </button>
         </div>
       )}
